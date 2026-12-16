@@ -1,0 +1,28 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect to iPointer",
+        "description": "Enter the mobile number registered with iPointer and the vehicle registration number.",
+        "data": {
+          "phone": "Mobile phone number",
+          "vehicle_number": "Vehicle registration number"
+        }
+      },
+      "otp": {
+        "title": "Verify mobile number",
+        "description": "Enter the SMS verification code sent to {phone}.",
+        "data": {
+          "code": "SMS verification code"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Unable to contact iPointer. Check the details and try again.",
+      "invalid_auth": "The SMS code was not accepted, or iPointer did not return an authentication token."
+    },
+    "abort": {
+      "already_configured": "This vehicle is already configured."
+    }
+  }
+}
