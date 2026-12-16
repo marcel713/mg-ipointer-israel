@@ -3,33 +3,66 @@ from __future__ import annotations
 
 import re
 
-from homeassistant.components.sensor import SensorDeviceClass, SensorEntity
+from homeassistant.components.sensor import (
+    SensorDeviceClass,
+    SensorEntity,
+    SensorEntityDescription,
+)
 from homeassistant.const import PERCENTAGE, UnitOfLength
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import DOMAIN
 
 
-def _value(data, *keys):
+def _value(data: dict, *keys: str):
     for key in keys:
-        if isinstance(data, dict) and data.get(key) not in (None, ""):
+        if data.get(key) not in (None, ""):
             return data[key]
     return None
 
 
+DESCRIPTIONS = (
+    SensorEntityDescription(
+        key="battery",
+        name="Battery level",
+        device_class=SensorDeviceClass.BATTERY,
+        native_unit_of_measurement=PERCENTAGE,
+    ),
+    SensorEntityDescription(
+        key="range",
+        name="Estimated range",
+        device_class=SensorDeviceClass.DISTANCE,
+        native_unit_of_measurement=UnitOfLength.KILOMETERS,
+    ),
+    SensorEntityDescription(key="charging", name="Charging status"),
+    SensorEntityDescription(key="charge_end", name="Estimated charge completion"),
+)
+
+
 class IpSensor(CoordinatorEntity, SensorEntity):
-    def __init__(self, coordinator, description):
+    """Representation of an iPointer vehicle sensor."""
+
+    entity_description: SensorEntityDescription
+
+    def __init__(self, coordinator, description: SensorEntityDescription) -> None:
         super().__init__(coordinator)
         self.entity_description = description
-        self._attr_unique_id = f"{coordinator.entry.unique_id}_{description[0]}"
-        self._attr_name = description[1]
+        self._attr_unique_id = f"{coordinator.entry.unique_id}_{description.key}"
 
     @property
     def native_value(self):
         data = self.coordinator.data.get("vehicle", {})
-        key = self.entity_description[2]
-        value = _value(data, *key)
-        if self.entity_description[0] == "range":
+        key = self.entity_description.key
+
+        if key == "battery":
+            value = _value(data, "electric_State_OF_Charge")
+            try:
+                return float(value) if value is not None else None
+            except (TypeError, ValueError):
+                return None
+
+        if key == "range":
+            value = _value(data, "electric_Range", "ElectricRange", "Range")
             if value is None:
                 text = _value(data, "electric_State_OF_Charge_Text")
                 if isinstance(text, str):
@@ -40,22 +73,23 @@ class IpSensor(CoordinatorEntity, SensorEntity):
                 return float(value) if value is not None else None
             except (TypeError, ValueError):
                 return None
-        if self.entity_description[0] == "battery":
-            try:
-                return float(value) if value is not None else None
-            except (TypeError, ValueError):
-                return None
-        return str(value) if value is not None else None
 
+        if key == "charging":
+            value = _value(
+                data, "electric_Cable_Charger_Status", "ChargingStatus"
+            )
+            return str(value) if value is not None else None
 
-SENSORS = [
-    ("battery", "Battery level", ("electric_State_OF_Charge",), SensorDeviceClass.BATTERY, PERCENTAGE),
-    ("range", "Estimated range", ("electric_Range", "ElectricRange", "Range"), SensorDeviceClass.DISTANCE, UnitOfLength.KILOMETERS),
-    ("charging", "Charging status", ("electric_Cable_Charger_Status", "ChargingStatus"), None, None),
-    ("charge_end", "Estimated charge completion", ("EstChargeEndDsiplay",), None, None),
-]
+        if key == "charge_end":
+            value = _value(data, "EstChargeEndDsiplay")
+            return str(value) if value is not None else None
+
+        return None
 
 
 async def async_setup_entry(hass, entry, async_add_entities):
+    """Set up iPointer sensors."""
     coordinator = hass.data[DOMAIN][entry.entry_id]
-    async_add_entities([IpSensor(coordinator, item) for item in SENSORS])
+    async_add_entities(
+        [IpSensor(coordinator, description) for description in DESCRIPTIONS]
+    )
