@@ -2,15 +2,12 @@
 from __future__ import annotations
 
 import json
-import logging
 import re
 from typing import Any
 
 from aiohttp import ClientError, ClientSession
 
 from .const import API_BASE, APP_ID
-
-_LOGGER = logging.getLogger(__name__)
 
 
 class IpNothingError(Exception):
@@ -36,10 +33,11 @@ class IpApi:
             value = "0" + value[3:]
         return value
 
-    async def _post(self, endpoint: str, payload: dict[str, Any], auth: bool = False) -> Any:
+    async def _post(self, endpoint: str, payload: dict[str, Any], token: str | None = None) -> Any:
         headers = {"Accept": "application/json"}
-        if auth and self.access_token:
-            headers["Authorization"] = f"Bearer {self.access_token}"
+        bearer = token or self.access_token
+        if bearer:
+            headers["Authorization"] = f"Bearer {bearer}"
         try:
             async with self.session.post(
                 API_BASE + endpoint, json=payload, headers=headers, timeout=25
@@ -57,16 +55,12 @@ class IpApi:
 
     async def request_otp(self) -> None:
         await self._post("login/otp", {
-            "MobilePhone": self.phone,
-            "VNumber": self.vehicle_number,
-            "appid": APP_ID,
+            "MobilePhone": self.phone, "VNumber": self.vehicle_number, "appid": APP_ID,
         })
 
     async def verify_otp(self, code: str) -> dict[str, Any]:
         result = await self._post("login/otpCheck", {
-            "MobilePhone": self.phone,
-            "VNumber": self.vehicle_number,
-            "Code": code,
+            "MobilePhone": self.phone, "VNumber": self.vehicle_number, "Code": code,
         })
         data = self._unwrap(result)
         access = self._first(data, "access_token", "AccessToken", "token", "Token")
@@ -80,7 +74,7 @@ class IpApi:
     async def refresh(self) -> None:
         if not self.refresh_token:
             raise IpAuthError("No refresh token available")
-        result = await self._post("refresh-token", {}, auth=False)
+        result = await self._post("refresh-token", {}, token=self.refresh_token)
         data = self._unwrap(result)
         access = self._first(data, "access_token", "AccessToken", "token", "Token")
         refresh = self._first(data, "refresh_token", "RefreshToken", "refreshToken")
@@ -101,16 +95,14 @@ class IpApi:
 
     @staticmethod
     def _first(value: Any, *keys: str) -> Any:
-        if not isinstance(value, dict):
-            return None
-        for key in keys:
-            if value.get(key) not in (None, ""):
-                return value[key]
+        if isinstance(value, dict):
+            for key in keys:
+                if value.get(key) not in (None, ""):
+                    return value[key]
         return None
 
     async def get_vehicle_info(self) -> dict[str, Any]:
-        result = await self._post("VehicleInfo", {"VNumber": self.vehicle_number}, auth=True)
-        data = self._unwrap(result)
+        data = self._unwrap(await self._post("VehicleInfo", {"VNumber": self.vehicle_number}))
         if isinstance(data, list):
             data = data[0] if data else {}
         if isinstance(data, dict) and isinstance(data.get("EVTile"), str):
@@ -125,8 +117,7 @@ class IpApi:
         return data if isinstance(data, dict) else {}
 
     async def get_location(self) -> dict[str, Any]:
-        result = await self._post("lastLocation", {"VNumber": self.vehicle_number}, auth=True)
-        data = self._unwrap(result)
+        data = self._unwrap(await self._post("lastLocation", {"VNumber": self.vehicle_number}))
         if isinstance(data, list):
             data = data[0] if data else {}
         return data if isinstance(data, dict) else {}
