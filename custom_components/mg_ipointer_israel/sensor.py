@@ -62,7 +62,7 @@ class IpSensor(CoordinatorEntity, SensorEntity):
                 return None
 
         if key == "range":
-            value = _value(data, "electric_Range", "ElectricRange", "Range")
+            value = _value(data, "ElectricBatteryKM", "electric_Range", "ElectricRange", "Range")
             if value is None:
                 text = _value(data, "electric_State_OF_Charge_Text")
                 if isinstance(text, str):
