@@ -62,7 +62,7 @@ class IpSensor(CoordinatorEntity, SensorEntity):
                 return None
 
         if key == "range":
-            value = _value(data, "ElectricBatteryKM", "electric_Range", "ElectricRange", "Range")
+            value = _value(data, "electric_Range_Vehicle_in_KM", "ElectricBatteryKM", "electric_Range", "ElectricRange", "Range")
             if value is None:
                 text = _value(data, "electric_State_OF_Charge_Text")
                 if isinstance(text, str):
@@ -85,23 +85,6 @@ class IpSensor(CoordinatorEntity, SensorEntity):
             return str(value) if value is not None else None
 
         return None
-
-    @property
-    def extra_state_attributes(self):
-        """Expose only range-related API fields to help diagnose missing range."""
-        if self.entity_description.key != "range":
-            return None
-        data = self.coordinator.data.get("vehicle", {}) or {}
-        if not isinstance(data, dict):
-            return None
-        return {
-            "range_debug_fields": {
-                str(key): value
-                for key, value in data.items()
-                if any(term in str(key).lower() for term in ("range", "_km", "batterykm"))
-                or str(key).lower() == "electric_state_of_charge_text"
-            }
-        }
 
 
 async def async_setup_entry(hass, entry, async_add_entities):
