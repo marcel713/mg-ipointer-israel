@@ -9,7 +9,7 @@ Custom Home Assistant integration for reading vehicle information from the Israe
 - Estimated driving range (if returned by the account/API).
 - Charging status and estimated charge completion (if returned).
 - GPS vehicle location (if returned).
-- Five-minute polling interval.
+- Configurable polling interval (defaults to 5 minutes via integration options).
 
 This is a community integration and is not affiliated with MG, Pointer, or Carasso. It does not send remote vehicle commands.
 

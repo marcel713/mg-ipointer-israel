@@ -24,5 +24,16 @@
     "abort": {
       "already_configured": "This vehicle is already configured."
     }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "MG iPointer Israel Options",
+        "description": "Configure how often Home Assistant polls iPointer for vehicle updates.",
+        "data": {
+          "scan_interval": "Polling interval (minutes)"
+        }
+      }
+    }
   }
 }

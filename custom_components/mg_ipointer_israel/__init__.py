@@ -2,7 +2,7 @@
 from homeassistant.exceptions import ConfigEntryNotReady
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
-from .api import IpApi, IpNothingError
+from .api import IpApi
 from .const import CONF_PHONE, CONF_VEHICLE_NUMBER, DOMAIN
 from .coordinator import IpCoordinator
 
@@ -21,8 +21,13 @@ async def async_setup_entry(hass, entry):
     except Exception as err:
         raise ConfigEntryNotReady("Unable to connect to iPointer") from err
     hass.data.setdefault(DOMAIN, {})[entry.entry_id] = coordinator
+    entry.async_on_unload(entry.add_update_listener(async_reload_entry))
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True
+
+
+async def async_reload_entry(hass, entry):
+    await hass.config_entries.async_reload(entry.entry_id)
 
 
 async def async_unload_entry(hass, entry):

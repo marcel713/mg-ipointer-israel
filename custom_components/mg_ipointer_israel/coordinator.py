@@ -1,20 +1,34 @@
 """Data coordinator."""
 from __future__ import annotations
 
+from datetime import timedelta
 import logging
 
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 from .api import IpApi, IpAuthError, IpNothingError
-from .const import CONF_ACCESS_TOKEN, CONF_PHONE, CONF_REFRESH_TOKEN, CONF_VEHICLE_NUMBER, DOMAIN, UPDATE_INTERVAL
+from .const import (
+    CONF_ACCESS_TOKEN,
+    CONF_REFRESH_TOKEN,
+    CONF_SCAN_INTERVAL,
+    DEFAULT_SCAN_INTERVAL,
+    DOMAIN,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
 
 class IpCoordinator(DataUpdateCoordinator):
     def __init__(self, hass, entry, api: IpApi):
+        scan_interval = entry.options.get(
+            CONF_SCAN_INTERVAL,
+            entry.data.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL),
+        )
         super().__init__(
-            hass, _LOGGER, name=DOMAIN, update_interval=UPDATE_INTERVAL
+            hass,
+            _LOGGER,
+            name=DOMAIN,
+            update_interval=timedelta(minutes=scan_interval),
         )
         self.entry = entry
         self.api = api
